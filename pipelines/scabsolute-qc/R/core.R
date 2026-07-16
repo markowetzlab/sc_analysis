@@ -260,25 +260,29 @@ qc_mapd <- function(dft, cutoff_percentile=0.05, cutoff_value=2.0, symmetric=FAL
       #x = df2 %>% dplyr::filter(SLX %in% c("SLX-A73044A"))
       #x = df2 %>% dplyr::filter(SLX %in% c("SLX-A90553C"))
       #x = df2 %>% dplyr::filter(SLX %in% c("SLX-A96139A"))
-      
+
+      # exclude cells that failed the scAbsolute fit (rpc==0, mapd NA) - these
+      # were never assigned a mapd/gini value and break lmrob's degenerate fit
+      x = x %>% dplyr::filter(rpc > 0, !is.na(mapd))
+
       outlier_mapd = kde2d_filter(x$rpc, x$mapd, q=densityCutoff, plt=FALSE)
       model = robustbase::lmrob(mapd ~ I(1/rpc), data=x)
       #pred = predict(model, newdata=dplyr::tibble(rpc=x$rpc))
       x$dmapd.rweights = model$rweights
       x$dmapd.residuals = residuals(model)
       x$dmapd = model$residuals / model$scale
-      
-      #ggplot(data=x) + geom_point(aes(x=rpc, y=mapd)) + 
+
+      #ggplot(data=x) + geom_point(aes(x=rpc, y=mapd)) +
       #  geom_point(aes(x=rpc, y=pred), color="red")
       #
-      #ggplot(data=x) + geom_point(aes(x=rpc, y=dmapd, color=mapd > 0.3)) + 
+      #ggplot(data=x) + geom_point(aes(x=rpc, y=dmapd, color=mapd > 0.3)) +
       #  geom_point(aes(x=rpc, y=pred), color="red")
-      
+
       if(symmetric){
-        x$dmapd.outlier_percentile = abs(x$dmapd) > quantile(abs(x$dmapd), 1-cutoff_percentile)
+        x$dmapd.outlier_percentile = abs(x$dmapd) > quantile(abs(x$dmapd), 1-cutoff_percentile, na.rm=TRUE)
         x$dmapd.outlier = abs(x$dmapd) > cutoff_value
       }else{
-        x$dmapd.outlier_percentile = x$dmapd > quantile(x$dmapd, 1-cutoff_percentile)
+        x$dmapd.outlier_percentile = x$dmapd > quantile(x$dmapd, 1-cutoff_percentile, na.rm=TRUE)
         x$dmapd.outlier = x$dmapd > cutoff_value
       }
       
@@ -314,20 +318,25 @@ qc_gini_norm <- function(dft, cutoff_percentile=0.05, cutoff_value=2.0, symmetri
 #      x = df3 %>% dplyr::filter(UID %in% c("UID-DLP-SA1044"), cellcycle %in% c("G1"))
 #      ggplot(data=x) + geom_point(aes(x=sqrt(rpc), y=gini_normalized, color=outlier_gini)) +
 #        geom_smooth(aes(x=sqrt(rpc), y=gini_normalized), method=robustbase::lmrob)
+
+      # exclude cells that failed the scAbsolute fit (rpc==0, gini_normalized NA) -
+      # these were never assigned a gini value and break lmrob's degenerate fit
+      x = x %>% dplyr::filter(rpc > 0, !is.na(gini_normalized))
+
       outlier_gini = kde2d_filter(x$rpc, x$gini_normalized, q=densityCutoff, plt=FALSE)
-      
+
       model = robustbase::lmrob(gini_normalized ~ I(rpc), data=x)
       #summary(model)
       pred = predict(model, newdata=dplyr::tibble(rpc=x$rpc))
       x$dgini.rweights = model$rweights
       x$dgini.residuals = model$residuals
       x$dgini= model$residuals / model$scale
-      
+
       if(symmetric){
-        x$dgini.outlier_percentile = abs(x$dgini) > quantile(abs(x$dgini), 1-cutoff_percentile)
+        x$dgini.outlier_percentile = abs(x$dgini) > quantile(abs(x$dgini), 1-cutoff_percentile, na.rm=TRUE)
         x$dgini.outlier = abs(x$dgini) > cutoff_value
       }else{
-        x$dgini.outlier_percentile = x$dgini > quantile(x$dgini, 1-cutoff_percentile)
+        x$dgini.outlier_percentile = x$dgini > quantile(x$dgini, 1-cutoff_percentile, na.rm=TRUE)
         x$dgini.outlier = x$dgini > cutoff_value
       }
       
