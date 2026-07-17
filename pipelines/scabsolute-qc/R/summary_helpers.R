@@ -65,6 +65,14 @@ get_summary_of_outliers <- function(object,
 
   # Remove NA alpha cells from the object so subsetting vectors stay aligned
   if (length(na_alpha_idx) > 0) {
+    # protocolData can end up with more rows than cells (pre-existing
+    # scAbsolute behavior in R/scAbsolute.R, not introduced by this merge -
+    # confirmed via git blame that the protocolData capture/reassign there
+    # is original 2022 code). Reset it to an empty, correctly-sized
+    # AnnotatedDataFrame before subsetting so Biobase's internal consistency
+    # check doesn't fail on the row-count mismatch.
+    Biobase::protocolData(object) <- new("AnnotatedDataFrame",
+      data = data.frame(row.names = colnames(object)))
     object <- object[, -na_alpha_idx]
   }
 
@@ -78,7 +86,7 @@ get_summary_of_outliers <- function(object,
   #print(df)
   #print(sum(df$replicating==FALSE))
   filtered_rpc <- df %>% dplyr::filter(!replicating, rpc >= rpc_cutoff)
-  
+
   #print(filtered_rpc)
   filtered_mapd <- qc_mapd(filtered_rpc, cutoff_percentile = cutoff_percentile, cutoff_value = mapd_cutoff, symmetric = FALSE,
                            densityControl = mapd_density_control, densityCutoff = densityCutoff)

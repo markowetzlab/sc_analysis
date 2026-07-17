@@ -2302,25 +2302,28 @@ predict_replicating <- function(dft, cutoff_value=1.50, iqr_value=1.50, batch="s
         x$cycling_activity = x$cellcycle.kendall.repTime.weighted.median.cor.corrected
       }
       
+      # na.rm=TRUE: cells with NA cycling_activity/cellcycle.cmi_yrT (failed
+      # scAbsolute fits, e.g. too_few_reads) reach this function before
+      # RPC/QC filtering runs, and would otherwise crash median()/quantile()
       # compute mode of distribution
-      x$cycling_median = median(round(x$cycling_activity, digits = 3))
-     
+      x$cycling_median = median(round(x$cycling_activity, digits = 3), na.rm=TRUE)
+
       # gini boxplot outlier - for cycling activity
-      Q_3 = quantile(x$cycling_activity, 0.75)
-      Q_1 = quantile(x$cycling_activity, 0.25)
+      Q_3 = quantile(x$cycling_activity, 0.75, na.rm=TRUE)
+      Q_1 = quantile(x$cycling_activity, 0.25, na.rm=TRUE)
       IQR = Q_3 - Q_1
-      upper_whisker = min(max(x$cycling_activity), Q_3 + iqr_value * IQR)
-      
+      upper_whisker = min(max(x$cycling_activity, na.rm=TRUE), Q_3 + iqr_value * IQR)
+
       # sd of distribution (assume this is half-normal) below mode:
-      lower_whisker = max(min(x$cycling_activity), Q_1 - (IQR*1.5)) #lower whisker for boxplot
+      lower_whisker = max(min(x$cycling_activity, na.rm=TRUE), Q_1 - (IQR*1.5)) #lower whisker for boxplot
       sd_est = sqrt((1 / (1 - (2/pi))) * (sd(x$cycling_activity[(x$cycling_activity < x$cycling_median) & (x$cycling_activity > lower_whisker)], na.rm=TRUE)^2))
       
       # gini boxplot outlier - for kendall test (only extrema)
       if("cellcycle.cmi_yrT" %in% colnames(x) && !is.null(iqr_value)){
-        Q_3 = quantile(x$cellcycle.cmi_yrT, 0.75)
-        Q_1 = quantile(x$cellcycle.cmi_yrT, 0.25)
+        Q_3 = quantile(x$cellcycle.cmi_yrT, 0.75, na.rm=TRUE)
+        Q_1 = quantile(x$cellcycle.cmi_yrT, 0.25, na.rm=TRUE)
         IQR = Q_3 - Q_1
-        upper_whisker = min(max(x$cellcycle.cmi_yrT), Q_3 + (iqr_value * IQR))
+        upper_whisker = min(max(x$cellcycle.cmi_yrT, na.rm=TRUE), Q_3 + (iqr_value * IQR))
         x$cycling_cutoff_iqr = upper_whisker
       }
       
